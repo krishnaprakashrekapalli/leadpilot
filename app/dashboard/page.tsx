@@ -1,0 +1,137 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+
+type Lead = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  company: string | null;
+  website: string | null;
+  email: string;
+  status: string;
+};
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [error, setError] = useState("");
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [company, setCompany] = useState("");
+  const [website, setWebsite] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+
+  const loadLeads = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("leads")
+      .select("id, first_name, last_name, company, website, email, status")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setLeads(data ?? []);
+    }
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        router.replace("/login");
+      } else {
+        setUserEmail(data.session.user.email ?? null);
+        loadLeads();
+      }
+    });
+  }, [router, loadLeads]);
+
+  async function addLead(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+
+    const { error } = await supabase.from("leads").insert({
+      first_name: firstName,
+      last_name: lastName,
+      company,
+      website,
+      email: leadEmail,
+    });
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    setFirstName("");
+    setLastName("");
+    setCompany("");
+    setWebsite("");
+    setLeadEmail("");
+    loadLeads();
+  }
+
+  async function logOut() {
+    await supabase.auth.signOut();
+    router.replace("/login");
+  }
+
+  if (!userEmail) {
+    return <main className="p-8">Loading…</main>;
+  }
+
+  return (
+    <main className="mx-auto max-w-4xl p-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold">Leads</h1>
+        <div className="text-sm">
+          {userEmail}{" "}
+          <button onClick={logOut} className="ml-2 rounded border px-2 py-1">
+            Log out
+          </button>
+        </div>
+      </div>
+
+      <form onSubmit={addLead} className="mt-6 grid grid-cols-2 gap-3">
+        <input placeholder="First name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="rounded border p-2" />
+        <input placeholder="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="rounded border p-2" />
+        <input placeholder="Company" value={company} onChange={(e) => setCompany(e.target.value)} className="rounded border p-2" />
+        <input placeholder="Website (https://...)" value={website} onChange={(e) => setWebsite(e.target.value)} className="rounded border p-2" />
+        <input type="email" placeholder="Email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} className="col-span-2 rounded border p-2" required />
+        <button type="submit" className="col-span-2 rounded bg-black p-2 text-white">
+          Add lead
+        </button>
+      </form>
+
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+      <table className="mt-8 w-full text-left text-sm">
+        <thead>
+          <tr className="border-b">
+            <th className="py-2">Name</th>
+            <th>Company</th>
+            <th>Email</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {leads.map((lead) => (
+            <tr key={lead.id} className="border-b">
+              <td className="py-2">{lead.first_name} {lead.last_name}</td>
+              <td>{lead.company}</td>
+              <td>{lead.email}</td>
+              <td>{lead.status}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {leads.length === 0 && (
+        <p className="mt-4 text-sm text-gray-500">No leads yet. Add your first one above.</p>
+      )}
+    </main>
+  );
+}
