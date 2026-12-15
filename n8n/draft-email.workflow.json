@@ -1,1 +1,1 @@
-cd ~/Developer/leadpilot && mkdir -p n8n && pbpaste > n8n/draft-email.workflow.json
+pbpaste > n8n/draft-email.workflow.json
