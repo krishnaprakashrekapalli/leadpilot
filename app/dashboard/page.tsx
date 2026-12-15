@@ -77,6 +77,26 @@ export default function DashboardPage() {
     loadLeads();
   }
 
+  async function draftEmail(leadId: string) {
+    setError("");
+    const { data } = await supabase.auth.getSession();
+    const res = await fetch("/api/draft", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${data.session?.access_token}`,
+      },
+      body: JSON.stringify({ leadId }),
+    });
+  
+    if (!res.ok) {
+      const body = await res.json();
+      setError(body.error ?? "Drafting failed");
+      return;
+    }
+    loadLeads();
+  }
+  
   async function logOut() {
     await supabase.auth.signOut();
     router.replace("/login");
@@ -93,6 +113,7 @@ export default function DashboardPage() {
         <div className="text-sm">
           {userEmail}{" "}
           <button onClick={logOut} className="ml-2 rounded border px-2 py-1">
+          
             Log out
           </button>
         </div>
@@ -128,6 +149,14 @@ export default function DashboardPage() {
       <td>{lead.email}</td>
       <td>
         {lead.status}
+        {lead.status === "new" && (
+  <button
+    onClick={() => draftEmail(lead.id)}
+    className="ml-2 rounded border px-2 py-0.5"
+  >
+    Draft email
+  </button>
+)}
         {lead.email_body && (
           <details className="mt-1">
             <summary className="cursor-pointer text-blue-600">View draft</summary>
