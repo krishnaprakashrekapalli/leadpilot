@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LeadPilot
 
-## Getting Started
+AI-assisted B2B outreach with a human in the loop. Add a prospect, let Claude research their website and draft a personalised email, review and approve it, and the system sends it and tracks the result.
 
-First, run the development server:
+## How it works
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Dashboard (Next.js) ──▶ API route (auth + ownership check) ──▶ n8n: read site (Jina) → Claude drafts
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+        ▲                                                              │
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+        └────────── Supabase (Postgres + Row Level Security) ◀─────────┘
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+        │
 
-## Learn More
+  Review / edit / approve ──▶ n8n timer: claim → send via SMTP → mark sent / failed
 
-To learn more about Next.js, take a look at the following resources:
+## Features
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Email/password auth with per-user data isolation (Postgres Row Level Security)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- One-click AI drafting: n8n scrapes the prospect's site and Claude writes a short, specific email
 
-## Deploy on Vercel
+- Human review: edit, approve or reject every draft before anything is sent
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Safe sending: leads are claimed `sending`) before the email goes out, so timer runs can't double-send; failures are recorded as `failed`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Prompt-injection aware: scraped website text is treated as untrusted data
+
+## Tech stack
+
+Next.js 16, React, TypeScript, Tailwind · Supabase (Postgres, Auth) · n8n (self-hosted in Docker) · Claude API · Jina Reader
+
+## Run it locally
+
+1. `npm install`
+
+2. Copy `.env.example` to `.env.local` and fill in your values
+
+3. Run n8n: `docker run -it --rm --name n8n -p 5678:5678 -e N8N_SECURE_COOKIE=false -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n`
+
+4. Import the two files in `/n8n` (Workflows → Import), add your credentials, publish the draft workflow
+
+5. `npm run dev` and open [http://localhost:3000](http://localhost:3000)
+
+## What I learned / design decisions
+
+- Why the browser calls my API route instead of n8n directly (ownership check before any automation runs)
+
+- Why the send workflow claims a lead before sending (idempotency)
+
+- [Add your own: the hardest bug you hit and how you solved it]
+
+## Status
+
+Working prototype. Next: reply classification, tests, deployment.
