@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Lead = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  company: string | null;
-  website: string | null;
-  email: string;
-  status: string;
-};
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    company: string | null;
+    website: string | null;
+    email: string;
+    status: string;
+    subject_line: string | null;
+    email_body: string | null;
+  };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -29,7 +31,7 @@ export default function DashboardPage() {
   const loadLeads = useCallback(async () => {
     const { data, error } = await supabase
       .from("leads")
-      .select("id, first_name, last_name, company, website, email, status")
+      .select("id, first_name, last_name, company, website, email, status, subject_line, email_body")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -119,15 +121,24 @@ export default function DashboardPage() {
           </tr>
         </thead>
         <tbody>
-          {leads.map((lead) => (
-            <tr key={lead.id} className="border-b">
-              <td className="py-2">{lead.first_name} {lead.last_name}</td>
-              <td>{lead.company}</td>
-              <td>{lead.email}</td>
-              <td>{lead.status}</td>
-            </tr>
-          ))}
-        </tbody>
+  {leads.map((lead) => (
+    <tr key={lead.id} className="border-b align-top">
+      <td className="py-2">{lead.first_name} {lead.last_name}</td>
+      <td>{lead.company}</td>
+      <td>{lead.email}</td>
+      <td>
+        {lead.status}
+        {lead.email_body && (
+          <details className="mt-1">
+            <summary className="cursor-pointer text-blue-600">View draft</summary>
+            <p className="mt-1 font-semibold">{lead.subject_line}</p>
+            <p className="mt-1 whitespace-pre-wrap">{lead.email_body}</p>
+          </details>
+        )}
+      </td>
+    </tr>
+  ))}
+</tbody>
       </table>
       {leads.length === 0 && (
         <p className="mt-4 text-sm text-gray-500">No leads yet. Add your first one above.</p>
