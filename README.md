@@ -1,5 +1,7 @@
 # LeadPilot
 
+[![CI](https://github.com/krishnaprakashrekapalli/leadpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/krishnaprakashrekapalli/leadpilot/actions)
+
 AI-assisted B2B outreach with a human in the loop. Add a prospect, let Claude research their website and draft a personalised email, review and approve it, and the system sends it and tracks the result.
 
 ## How it works
