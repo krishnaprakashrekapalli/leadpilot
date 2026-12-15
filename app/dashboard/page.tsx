@@ -1,5 +1,6 @@
 "use client";
 
+import DraftReview from "./DraftReview";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -149,7 +150,7 @@ export default function DashboardPage() {
       <td>{lead.email}</td>
       <td>
         {lead.status}
-        {lead.status === "new" && (
+        {(lead.status === "new" || lead.status === "rejected") && (
   <button
     onClick={() => draftEmail(lead.id)}
     className="ml-2 rounded border px-2 py-0.5"
@@ -158,12 +159,19 @@ export default function DashboardPage() {
   </button>
 )}
         {lead.email_body && (
-          <details className="mt-1">
-            <summary className="cursor-pointer text-blue-600">View draft</summary>
-            <p className="mt-1 font-semibold">{lead.subject_line}</p>
-            <p className="mt-1 whitespace-pre-wrap">{lead.email_body}</p>
-          </details>
-        )}
+  <details className="mt-1">
+    <summary className="cursor-pointer text-blue-600">Review draft</summary>
+    <DraftReview
+      key={lead.id + lead.status + lead.email_body}
+      leadId={lead.id}
+      subject={lead.subject_line}
+      body={lead.email_body}
+      status={lead.status}
+      onDone={loadLeads}
+    />
+  </details>
+)}
+        
       </td>
     </tr>
   ))}
