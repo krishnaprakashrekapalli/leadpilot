@@ -4,6 +4,10 @@
 
 AI-assisted B2B outreach with a human in the loop. Add a prospect, let Claude research their website and draft a personalised email, review and approve it, and the system sends it and tracks the result.
 
+**Live demo:** https://leadpilot-smoky.vercel.app
+
+> The demo is for showcasing only. Please use fake data. The AI drafting step depends on my self-hosted n8n instance, which is only online during demos, so "Draft email" may show an error when it is offline.
+
 ## How it works
 
 1. **Add a lead.** A user signs up, logs in and adds a prospect (name, company, website, email). The lead is saved in Supabase and is visible only to its owner, enforced by Row Level Security.
