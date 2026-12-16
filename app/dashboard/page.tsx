@@ -95,8 +95,8 @@ export default function DashboardPage() {
     });
   
     if (!res.ok) {
-      const body = await res.json();
-      setError(body.error ?? "Drafting failed");
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? `Drafting failed (HTTP ${res.status})`);
       return;
     }
     loadLeads();

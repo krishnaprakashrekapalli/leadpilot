@@ -24,6 +24,12 @@ AI-assisted B2B outreach with a human in the loop. Add a prospect, let Claude re
 
 (a draft can also become `rejected`, and a failed send becomes `failed`)
 
+## Screenshots
+
+![Dashboard](docs/dashboard.png)
+![Review a draft](docs/review-draft.png)
+![n8n reply-catcher workflow](docs/n8n-workflow.png)
+
 ## Features
 
 - Email/password auth with per-user data isolation (Postgres Row Level Security)
