@@ -16,9 +16,11 @@ AI-assisted B2B outreach with a human in the loop. Add a prospect, let Claude re
 
 5. **Safe sending.** A second n8n workflow runs on a timer. It finds approved leads, marks each one `sending` before the email goes out (so it can never be sent twice), sends it over SMTP, then marks it `sent` with a timestamp. If sending fails, the lead is marked `failed`.
 
+6. **Catch replies.** A third n8n workflow reads the inbox over IMAP, matches each reply to a lead, and has Claude classify it as interested, objection, not now, unsubscribe or other. Unsubscribe requests mark the lead `unsubscribed`, and suggested replies are saved as drafts for a human. Nothing is sent automatically.
+
 **### Lead statuses**
 
-`new` → `drafted` → `approved` → `sending` → `sent`
+`new` → `drafted` → `approved` → `sending` → sent → replied or unsubscribed
 
 (a draft can also become `rejected`, and a failed send becomes `failed`)
 

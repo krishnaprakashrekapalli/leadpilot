@@ -15,6 +15,10 @@ type Lead = {
     status: string;
     subject_line: string | null;
     email_body: string | null;
+    reply_category: string | null;
+    reply_summary: string | null;
+    reply_body: string | null;
+    suggested_reply: string | null;
   };
 
 export default function DashboardPage() {
@@ -32,7 +36,7 @@ export default function DashboardPage() {
   const loadLeads = useCallback(async () => {
     const { data, error } = await supabase
       .from("leads")
-      .select("id, first_name, last_name, company, website, email, status, subject_line, email_body")
+      .select("id, first_name, last_name, company, website, email, status, subject_line, email_body, reply_category, reply_summary, reply_body, suggested_reply")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -169,6 +173,23 @@ export default function DashboardPage() {
       status={lead.status}
       onDone={loadLeads}
     />
+  </details>
+)}
+{lead.reply_category && (
+  <details className="mt-1">
+    <summary className="cursor-pointer text-purple-600">
+      Reply: {lead.reply_category}
+    </summary>
+    <div className="mt-1 max-w-xl space-y-2">
+      <p className="text-gray-600">{lead.reply_summary}</p>
+      <p className="whitespace-pre-wrap rounded border p-2">{lead.reply_body}</p>
+      {lead.suggested_reply && (
+        <>
+          <p className="font-semibold">Suggested reply (not sent)</p>
+          <p className="whitespace-pre-wrap rounded border p-2">{lead.suggested_reply}</p>
+        </>
+      )}
+    </div>
   </details>
 )}
         

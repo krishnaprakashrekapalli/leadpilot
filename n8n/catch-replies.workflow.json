@@ -1,0 +1,1 @@
+cd ~/Developer/leadpilot && pbpaste > n8n/catch-replies.workflow.json
