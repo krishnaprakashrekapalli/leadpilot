@@ -26,14 +26,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   }
 
-  const res = await fetch(process.env.N8N_DRAFT_WEBHOOK_URL!, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lead_id: leadId }),
-  });
+  try {
+    const res = await fetch(process.env.N8N_DRAFT_WEBHOOK_URL!, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lead_id: leadId }),
+    });
 
-  if (!res.ok) {
-    return NextResponse.json({ error: "n8n failed" }, { status: 502 });
+    if (!res.ok) {
+      return NextResponse.json({ error: "n8n failed" }, { status: 502 });
+    }
+  } catch {
+    // n8n unreachable (not running, network error)
+    return NextResponse.json({ error: "Automation service unreachable" }, { status: 502 });
   }
   return NextResponse.json({ ok: true });
 }

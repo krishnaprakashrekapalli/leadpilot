@@ -62,6 +62,15 @@ describe("POST /api/draft", () => {
     expect(res.status).toBe(502);
   });
 
+  it("returns 502 when n8n is unreachable", async () => {
+    single.mockResolvedValue({ data: { id: "abc" }, error: null });
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    const res = await POST(makeRequest({ leadId: "abc" }, "token"));
+
+    expect(res.status).toBe(502);
+  });
+
   it("calls n8n with the lead id when the user owns the lead", async () => {
     single.mockResolvedValue({ data: { id: "abc" }, error: null });
     fetchMock.mockResolvedValue({ ok: true });

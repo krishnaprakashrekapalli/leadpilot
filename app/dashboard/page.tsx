@@ -61,6 +61,17 @@ export default function DashboardPage() {
     e.preventDefault();
     setError("");
 
+    if (website.trim()) {
+      try {
+        const url = new URL(website.trim());
+        if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
+        if (!url.hostname.includes(".")) throw new Error();
+      } catch {
+        setError("Website must be a full URL like https://example.com");
+        return;
+      }
+    }
+
     const { error } = await supabase.from("leads").insert({
       first_name: firstName,
       last_name: lastName,
