@@ -47,7 +47,7 @@ export default function DashboardPage() {
   const [leadEmail, setLeadEmail] = useState("");
 
   const loadLeads = useCallback(async () => {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("leads")
       .select("*")
       .order("created_at", { ascending: false });
@@ -63,10 +63,11 @@ export default function DashboardPage() {
       const sent = leadsData.filter(l => l.status === "sent").length;
       const unsubscribed = leadsData.filter(l => l.unsubscribed).length;
       const unsubRate = total > 0 ? Math.round((unsubscribed / total) * 100) : 0;
+      
       setStats({ total, drafted, sent, unsubscribed, unsubRate });
       setError("");
     }
-  }, []);
+  }, [setLeads, setStats, setError, error]); // Added 'error' here// Adding these 3 dependencies fixes the warning
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
