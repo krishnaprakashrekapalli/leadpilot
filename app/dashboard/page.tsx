@@ -20,6 +20,7 @@ type Lead = {
   reply_body: string | null;
   suggested_reply: string | null;
   unsubscribed?: boolean;
+  created_at?: string;
 };
 
 type Stats = {
@@ -29,6 +30,16 @@ type Stats = {
   unsubscribed: number;
   unsubRate: number;
 };
+
+// Helper function to escape CSV values
+function escapeCsv(value: string | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const str = String(value);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -46,7 +57,7 @@ export default function DashboardPage() {
   const loadLeads = useCallback(async () => {
     const { data, error: dbError } = await supabase
       .from("leads")
-      .select("id, first_name, last_name, company, website, email, status, subject_line, email_body, reply_category, reply_summary, reply_body, suggested_reply, unsubscribed")
+      .select("id, first_name, last_name, company, website, email, status, subject_line, email_body, reply_category, reply_summary, reply_body, suggested_reply, unsubscribed, created_at")
       .order("created_at", { ascending: false });
 
     if (dbError) {
@@ -54,7 +65,6 @@ export default function DashboardPage() {
     } else {
       setLeads(data ?? []);
 
-      // Calculate stats
       const total = data?.length ?? 0;
       const drafted = data?.filter((l) => l.status === "drafted").length ?? 0;
       const sent = data?.filter((l) => l.status === "sent").length ?? 0;
@@ -126,6 +136,60 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
+  function downloadCsv() {
+    const headers = [
+      "ID",
+      "First Name",
+      "Last Name",
+      "Company",
+      "Website",
+      "Email",
+      "Status",
+      "Subject Line",
+      "Email Body",
+      "Reply Category",
+      "Reply Summary",
+      "Reply Body",
+      "Suggested Reply",
+      "Unsubscribed",
+      "Created At",
+    ];
+
+    const rows = leads.map((lead) => [
+      escapeCsv(lead.id),
+      escapeCsv(lead.first_name),
+      escapeCsv(lead.last_name),
+      escapeCsv(lead.company),
+      escapeCsv(lead.website),
+      escapeCsv(lead.email),
+      escapeCsv(lead.status),
+      escapeCsv(lead.subject_line),
+      escapeCsv(lead.email_body),
+      escapeCsv(lead.reply_category),
+      escapeCsv(lead.reply_summary),
+      escapeCsv(lead.reply_body),
+      escapeCsv(lead.suggested_reply),
+      escapeCsv(String(lead.unsubscribed)),
+      escapeCsv(lead.created_at),
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) => row.join(",")),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `leadpilot-leads-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
   if (!userEmail) {
     return <main className="p-8">Loading…</main>;
   }
@@ -134,11 +198,22 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-6xl p-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold">Leads</h1>
-        <div className="text-sm">
-          {userEmail}{" "}
-          <button onClick={logOut} className="ml-2 rounded border px-2 py-1">
-            Log out
+        <div className="flex items-center gap-3">
+          <button
+            onClick={downloadCsv}
+            className="flex items-center gap-2 rounded bg-black p-2 text-white text-sm hover:bg-gray-800 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Download CSV
           </button>
+          <div className="text-sm">
+            {userEmail}{" "}
+            <button onClick={logOut} className="ml-2 rounded border px-2 py-1">
+              Log out
+            </button>
+          </div>
         </div>
       </div>
 
