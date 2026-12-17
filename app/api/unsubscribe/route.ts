@@ -39,8 +39,8 @@ export async function GET(request: Request) {
       <meta charset="UTF-8">
       <title>Unsubscribed</title>
       <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f9fafb; }
-        .card { background: white; padding: 2.5rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; max-width: 420px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f9fafb; }
+        .card { background: white; padding: 2.5rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
         h1 { font-size: 1.25rem; font-weight: 600; color: #111827; margin-bottom: 0.5rem; }
         p { color: #6b7280; font-size: 0.875rem; line-height: 1.5; }
       </style>
