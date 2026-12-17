@@ -6,20 +6,21 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Lead = {
-    id: string;
-    first_name: string | null;
-    last_name: string | null;
-    company: string | null;
-    website: string | null;
-    email: string;
-    status: string;
-    subject_line: string | null;
-    email_body: string | null;
-    reply_category: string | null;
-    reply_summary: string | null;
-    reply_body: string | null;
-    suggested_reply: string | null;
-  };
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  company: string | null;
+  website: string | null;
+  email: string;
+  status: string;
+  unsubscribed?: boolean;
+  subject_line: string | null;
+  email_body: string | null;
+  reply_category: string | null;
+  reply_summary: string | null;
+  reply_body: string | null;
+  suggested_reply: string | null;
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -163,48 +164,57 @@ export default function DashboardPage() {
       <td className="py-2">{lead.first_name} {lead.last_name}</td>
       <td>{lead.company}</td>
       <td>{lead.email}</td>
-      <td>
-        {lead.status}
-        {(lead.status === "new" || lead.status === "rejected") && (
-  <button
-    onClick={() => draftEmail(lead.id)}
-    className="ml-2 rounded border px-2 py-0.5"
-  >
-    Draft email
-  </button>
-)}
-        {lead.email_body && (
-  <details className="mt-1">
-    <summary className="cursor-pointer text-blue-600">Review draft</summary>
-    <DraftReview
-      key={lead.id + lead.status + lead.email_body}
-      leadId={lead.id}
-      subject={lead.subject_line}
-      body={lead.email_body}
-      status={lead.status}
-      onDone={loadLeads}
-    />
-  </details>
-)}
-{lead.reply_category && (
-  <details className="mt-1">
-    <summary className="cursor-pointer text-purple-600">
-      Reply: {lead.reply_category}
-    </summary>
-    <div className="mt-1 max-w-xl space-y-2">
-      <p className="text-gray-600">{lead.reply_summary}</p>
-      <p className="whitespace-pre-wrap rounded border p-2">{lead.reply_body}</p>
-      {lead.suggested_reply && (
-        <>
-          <p className="font-semibold">Suggested reply (not sent)</p>
-          <p className="whitespace-pre-wrap rounded border p-2">{lead.suggested_reply}</p>
-        </>
-      )}
-    </div>
-  </details>
-)}
-        
-      </td>
+      <td className="py-2">
+  <span className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
+    lead.status === 'unsubscribed' ? 'bg-red-100 text-red-700' :
+    lead.status === 'sent' ? 'bg-blue-100 text-blue-700' :
+    lead.status === 'approved' ? 'bg-green-100 text-green-700' :
+    'bg-gray-100 text-gray-700'
+  }`}>
+    {lead.status}
+  </span>
+
+  {(lead.status === "new" || lead.status === "rejected") && (
+    <button
+      onClick={() => draftEmail(lead.id)}
+      className="ml-2 rounded border px-2 py-0.5 text-xs"
+    >
+      Draft email
+    </button>
+  )}
+
+  {lead.email_body && (
+    <details className="mt-1">
+      <summary className="cursor-pointer text-blue-600 text-xs">Review draft</summary>
+      <DraftReview
+        key={lead.id + lead.status + lead.email_body}
+        leadId={lead.id}
+        subject={lead.subject_line}
+        body={lead.email_body}
+        status={lead.status}
+        onDone={loadLeads}
+      />
+    </details>
+  )}
+
+  {lead.reply_category && (
+    <details className="mt-1">
+      <summary className="cursor-pointer text-purple-600 text-xs">
+        Reply: {lead.reply_category}
+      </summary>
+      <div className="mt-1 max-w-xl space-y-2">
+        <p className="text-gray-600">{lead.reply_summary}</p>
+        <p className="whitespace-pre-wrap rounded border p-2">{lead.reply_body}</p>
+        {lead.suggested_reply && (
+          <>
+            <p className="font-semibold">Suggested reply (not sent)</p>
+            <p className="whitespace-pre-wrap rounded border p-2">{lead.suggested_reply}</p>
+          </>
+        )}
+      </div>
+    </details>
+  )}
+</td>
     </tr>
   ))}
 </tbody>
