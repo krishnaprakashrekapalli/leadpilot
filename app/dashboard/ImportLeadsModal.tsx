@@ -5,17 +5,16 @@ import React, { useState } from "react";
 type ImportLeadsProps = {
   onClose: () => void;
   onSuccess: () => void;
-  file: File | null;
-  progress: number;
-  error: string;
-  success: boolean;
 };
 
-export default function ImportLeadsModal({ onClose, onSuccess, file, progress, error }: ImportLeadsProps) {
-  const [localFile, setLocalFile] = useState<File | null>(file);
-  const [localError, setLocalError] = useState(error);
+export default function ImportLeadsModal({
+  onClose,
+  onSuccess,
+}: ImportLeadsProps) {
+  const [localFile, setLocalFile] = useState<File | null>(null);
+  const [localError, setLocalError] = useState("");
   const [localSuccess, setLocalSuccess] = useState(false);
-  const [localProgress, setLocalProgress] = useState(progress);
+  const [localProgress, setLocalProgress] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

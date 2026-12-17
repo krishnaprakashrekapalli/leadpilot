@@ -37,7 +37,7 @@ export default function DashboardPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stats, setStats] = useState<Stats>({ total: 0, drafted: 0, sent: 0, unsubscribed: 0, unsubRate: 0 });
-  const [error, setError] = useState("");
+  const [, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
   
   const [firstName, setFirstName] = useState("");
@@ -47,7 +47,7 @@ export default function DashboardPage() {
   const [leadEmail, setLeadEmail] = useState("");
 
   const loadLeads = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("leads")
       .select("*")
       .order("created_at", { ascending: false });
@@ -67,7 +67,7 @@ export default function DashboardPage() {
       setStats({ total, drafted, sent, unsubscribed, unsubRate });
       setError("");
     }
-  }, [setLeads, setStats, setError, error]); // Added 'error' here// Adding these 3 dependencies fixes the warning
+  }, [setLeads, setStats, setError]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -81,10 +81,10 @@ export default function DashboardPage() {
 
   const addLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from("leads").insert({
+    const { error: insertError } = await supabase.from("leads").insert({
       first_name: firstName, last_name: lastName, company, website, email: leadEmail,
     });
-    if (error) setError(error.message);
+    if (insertError) setError(insertError.message);
     else {
       setFirstName(""); setLastName(""); setCompany(""); setWebsite(""); setLeadEmail("");
       loadLeads();
@@ -152,7 +152,12 @@ export default function DashboardPage() {
         </tbody>
       </table>
 
-      {showModal && <ImportLeadsModal onClose={() => setShowModal(false)} onSuccess={loadLeads} />}
+      {showModal && (
+        <ImportLeadsModal
+          onClose={() => setShowModal(false)}
+          onSuccess={loadLeads}
+        />
+      )}
     </main>
   );
 }
