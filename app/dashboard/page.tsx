@@ -308,7 +308,7 @@ export default function DashboardPage() {
           ))}
           {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').length === 0 && (
             <div className="text-center py-20 bg-gray-50 rounded-2xl border border-dashed">
-              <p className="text-gray-400 font-medium text-lg">No "Hot" leads in the pipeline yet.</p>
+             <p className="text-gray-400 font-medium text-lg">No &quot;Hot&quot; leads in the pipeline yet.</p>
               <p className="text-sm text-gray-400 mt-1">Start sending outbound to see interested replies here!</p>
             </div>
           )}
