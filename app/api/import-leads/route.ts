@@ -2,6 +2,20 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import Papa from "papaparse";
 
+// Define exactly what a CSV row looks like
+interface CsvRow {
+  "First Name"?: string;
+  "first_name"?: string;
+  "Last Name"?: string;
+  "last_name"?: string;
+  "Company"?: string;
+  "company"?: string;
+  "Website"?: string;
+  "website"?: string;
+  "Email"?: string;
+  "email"?: string;
+}
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
@@ -11,11 +25,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    // Read the file content
     const text = await file.text();
     
-    // Parse CSV
-    const { data, errors } = Papa.parse(text, {
+    // Explicitly tell Papa Parse to use our CsvRow type
+    const { data, errors } = Papa.parse<CsvRow>(text, {
       header: true,
       skipEmptyLines: true,
     });
@@ -24,17 +37,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid CSV format" }, { status: 400 });
     }
 
-    // Initialize Supabase with Service Role Key to allow bulk insert
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
-    // Get the current user session to assign leads to the right owner
-    // Note: In a production app, you'd verify the user's JWT here.
-    // For the pilot, we'll assume the client is authenticated via the dashboard.
-
-    const leadsToInsert = data.map((row: any) => ({
+    // Map the rows to our database schema without using 'any'
+    const leadsToInsert = data.map((row) => ({
       first_name: row["First Name"] || row["first_name"] || "",
       last_name: row["Last Name"] || row["last_name"] || "",
       company: row["Company"] || row["company"] || "",
@@ -46,13 +55,12 @@ export async function POST(request: Request) {
     const { error: dbError } = await supabase.from("leads").insert(leadsToInsert);
 
     if (dbError) {
-      console.error("DB Error:", dbError);
       return NextResponse.json({ error: dbError.message }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, count: leadsToInsert.length });
-  } catch (err: any) {
-    console.error("Import Error:", err);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : "Internal Server Error";
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
