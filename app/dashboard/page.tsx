@@ -15,7 +15,8 @@ import {
   Upload, 
   LogOut,
   LayoutDashboard,
-  Kanban
+  Kanban,
+  FileText
 } from "lucide-react";
 
 type Lead = {
@@ -54,6 +55,9 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats>({ total: 0, drafted: 0, sent: 0, unsubscribed: 0, unsubRate: 0 });
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
+  
+  // Track which lead ID is currently open in the review modal
+  const [activeReviewLeadId, setActiveReviewLeadId] = useState<string | null>(null);
   
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -125,6 +129,9 @@ export default function DashboardPage() {
     if (updateError) setError(updateError.message);
     else loadLeads();
   };
+
+  // Find the currently active lead being reviewed
+  const activeLead = leads.find(l => l.id === activeReviewLeadId);
 
   if (!userEmail) return <div className="flex h-screen items-center justify-center bg-zinc-950 text-white">Loading LeadPilot...</div>;
 
@@ -271,7 +278,7 @@ export default function DashboardPage() {
                           </span>
                         </td>
                         <td className="px-6 py-5 text-right">
-                          <div className="flex flex-col items-end gap-2">
+                          <div className="flex items-center justify-end gap-2">
                             {(lead.status === "new" || lead.status === "rejected") && (
                               <button 
                                 onClick={() => draftEmail(lead.id)} 
@@ -281,16 +288,13 @@ export default function DashboardPage() {
                               </button>
                             )}
                             {lead.email_body && (
-                              <details className="group/details w-full max-w-[200px]">
-                                <summary className="cursor-pointer text-[11px] text-blue-400 font-bold hover:text-blue-300 list-none text-right">
-                                  {lead.status === 'drafted' ? 'Review & Approve' : 'View History'}
-                                </summary>
-                                <div className="fixed inset-0 sm:static bg-zinc-950/80 backdrop-blur-sm sm:bg-transparent z-50 flex items-center justify-center p-4">
-                                  <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl shadow-2xl w-full max-w-2xl text-left">
-                                    <DraftReview leadId={lead.id} subject={lead.subject_line} body={lead.email_body} status={lead.status} onDone={loadLeads} />
-                                  </div>
-                                </div>
-                              </details>
+                              <button
+                                onClick={() => setActiveReviewLeadId(lead.id)}
+                                className="flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all border border-zinc-700"
+                              >
+                                <FileText size={14} className="text-blue-400" />
+                                {lead.status === 'drafted' ? 'Review & Approve' : 'View History'}
+                              </button>
                             )}
                           </div>
                         </td>
@@ -354,6 +358,33 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* REVIEW DRAFT MODAL OVERLAY */}
+      {activeLead && activeLead.email_body && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl shadow-2xl w-full max-w-2xl text-left relative animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute top-6 right-6">
+              <button 
+                onClick={() => setActiveReviewLeadId(null)}
+                className="text-zinc-400 hover:text-white bg-zinc-800/50 hover:bg-zinc-800 p-2 rounded-full transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <DraftReview 
+              leadId={activeLead.id} 
+              subject={activeLead.subject_line} 
+              body={activeLead.email_body} 
+              status={activeLead.status} 
+              onDone={() => {
+                loadLeads();
+                setActiveReviewLeadId(null);
+              }} 
+            />
+          </div>
+        </div>
+      )}
 
       {showModal && <ImportLeadsModal onClose={() => setShowModal(false)} onSuccess={loadLeads} />}
     </main>
