@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 type ImportLeadsProps = {
   onClose: () => void;
@@ -23,12 +24,24 @@ export default function ImportLeadsModal({
       return;
     }
 
+    // --- ADDED THIS SECTION ---
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      setLocalError("You must be logged in to upload leads");
+      return;
+    }
+    // ---------------------------
+
     const formData = new FormData();
     formData.append("file", localFile);
 
     setLocalProgress(0);
     const res = await fetch("/api/import-leads", {
       method: "POST",
+      headers: {
+        // --- ADDED THIS HEADER ---
+        Authorization: `Bearer ${sessionData.session.access_token}`,
+      },
       body: formData,
     });
 
@@ -41,7 +54,8 @@ export default function ImportLeadsModal({
         onClose();
       }, 1500);
     } else {
-      setLocalError("Upload failed");
+      const errorData = await res.json().catch(() => ({}));
+      setLocalError(errorData.error || "Upload failed");
       setLocalProgress(0);
       setLocalSuccess(false);
     }
