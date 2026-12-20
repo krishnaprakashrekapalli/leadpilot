@@ -17,7 +17,8 @@ import {
   LayoutDashboard,
   Kanban,
   FileText,
-  Sparkles
+  Sparkles,
+  Trash2
 } from "lucide-react";
 
 type Lead = {
@@ -127,6 +128,21 @@ export default function DashboardPage() {
       .eq("id", leadId);
     if (updateError) setError(updateError.message);
     else loadLeads();
+  };
+
+  const deleteLead = async (leadId: string) => {
+    if (!confirm("Are you sure you want to delete this lead?")) return;
+    
+    const { error: deleteError } = await supabase
+      .from("leads")
+      .delete()
+      .eq("id", leadId);
+
+    if (deleteError) {
+      setError(deleteError.message);
+    } else {
+      loadLeads();
+    }
   };
 
   const activeLead = leads.find(l => l.id === activeReviewLeadId);
@@ -294,6 +310,13 @@ export default function DashboardPage() {
                                 {lead.status === 'drafted' ? 'Review & Approve' : 'View History'}
                               </button>
                             )}
+                            <button
+                              onClick={() => deleteLead(lead.id)}
+                              title="Delete Lead"
+                              className="p-2 bg-slate-800/50 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-xl transition-colors border border-slate-700/50"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -307,7 +330,15 @@ export default function DashboardPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').map(lead => (
-              <div key={lead.id} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl hover:border-indigo-500/40 transition-colors">
+              <div key={lead.id} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl hover:border-indigo-500/40 transition-colors relative group">
+                <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button 
+                    onClick={() => deleteLead(lead.id)}
+                    className="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg transition-colors"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-bold text-white text-base">{lead.first_name} {lead.last_name}</h3>
