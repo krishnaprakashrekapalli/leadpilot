@@ -5,6 +5,18 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DraftReview from "./DraftReview";
 import ImportLeadsModal from "./ImportLeadsModal";
+import { 
+  Users, 
+  Mail, 
+  Send, 
+  UserMinus, 
+  TrendingUp, 
+  Plus, 
+  Upload, 
+  LogOut,
+  LayoutDashboard,
+  Kanban
+} from "lucide-react";
 
 type Lead = {
   id: string;
@@ -22,10 +34,8 @@ type Lead = {
   suggested_reply: string | null;
   unsubscribed?: boolean;
   created_at?: string;
-  // Pipeline fields
   deal_stage: string;
   deal_value: number;
-  notes: string | null;
 };
 
 type Stats = {
@@ -45,7 +55,6 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
   
-  // Lead Form State
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [company, setCompany] = useState("");
@@ -88,11 +97,7 @@ export default function DashboardPage() {
   const addLead = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error: insertError } = await supabase.from("leads").insert({
-      first_name: firstName, 
-      last_name: lastName, 
-      company, 
-      website, 
-      email: leadEmail,
+      first_name: firstName, last_name: lastName, company, website, email: leadEmail,
     });
     if (insertError) setError(insertError.message);
     else {
@@ -117,203 +122,238 @@ export default function DashboardPage() {
       .from("leads")
       .update({ deal_stage: stage, deal_value: value })
       .eq("id", leadId);
-
     if (updateError) setError(updateError.message);
     else loadLeads();
   };
 
-  if (!userEmail) return <main className="p-8">Loading…</main>;
+  if (!userEmail) return <div className="flex h-screen items-center justify-center bg-zinc-950 text-white">Loading LeadPilot...</div>;
 
   return (
-    <main className="mx-auto max-w-6xl p-8">
-      {/* HEADER SECTION */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">LeadPilot</h1>
-          <p className="text-sm text-gray-500 mt-1">Signed in as {userEmail}</p>
-        </div>
-        <div className="flex gap-4 items-center">
-          <div className="text-right mr-4">
-             <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Potential Revenue</p>
-             <p className="text-2xl font-black text-green-600">
-               ${leads.reduce((acc, curr) => acc + (Number(curr.deal_value) || 0), 0).toLocaleString()}
-             </p>
-          </div>
-          <button 
-            onClick={() => supabase.auth.signOut().then(() => router.replace("/login"))} 
-            className="border px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-          >
-            Log out
-          </button>
-        </div>
-      </div>
-
-      {/* VIEW TOGGLE & ACTIONS */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
-          <button 
-            onClick={() => setView("leads")}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${view === 'leads' ? 'bg-white shadow-sm text-black' : 'text-gray-500 hover:text-gray-700'}`}
-          >
-            Leads List
-          </button>
-          <button 
-            onClick={() => setView("pipeline")}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${view === 'pipeline' ? 'bg-white shadow-sm text-black' : 'text-gray-500 hover:text-gray-700'}`}
-          >
-            Sales Pipeline
-          </button>
-        </div>
-        <button 
-          onClick={() => setShowModal(true)} 
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold transition-all shadow-md active:scale-95"
-        >
-          Bulk Import
-        </button>
-      </div>
-
-      {/* STAT CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white p-6 border rounded-2xl shadow-sm">
-          <p className="text-xs uppercase font-bold text-gray-400">Total Leads</p>
-          <p className="text-3xl font-black">{stats.total}</p>
-        </div>
-        <div className="bg-white p-6 border rounded-2xl shadow-sm">
-          <p className="text-xs uppercase font-bold text-gray-400">AI Drafted</p>
-          <p className="text-3xl font-black text-blue-600">{stats.drafted}</p>
-        </div>
-        <div className="bg-white p-6 border rounded-2xl shadow-sm">
-          <p className="text-xs uppercase font-bold text-gray-400">Outbound Sent</p>
-          <p className="text-3xl font-black text-green-600">{stats.sent}</p>
-        </div>
-        <div className="bg-white p-6 border rounded-2xl shadow-sm">
-          <p className="text-xs uppercase font-bold text-gray-400">Opt-out Rate</p>
-          <p className="text-3xl font-black text-red-500">{stats.unsubRate}%</p>
-        </div>
-      </div>
-
-      {error && <p className="mb-4 text-sm text-red-600 p-3 bg-red-50 rounded-lg">{error}</p>}
-
-      {/* CONDITIONAL VIEW RENDERING */}
-      {view === "leads" ? (
-        <>
-          <form onSubmit={addLead} className="mb-8 grid grid-cols-2 md:grid-cols-5 gap-3 p-6 bg-gray-50 rounded-2xl border">
-            <input placeholder="First name" value={firstName} onChange={e => setFirstName(e.target.value)} className="border p-2 rounded-lg text-sm" />
-            <input placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)} className="border p-2 rounded-lg text-sm" />
-            <input placeholder="Company" value={company} onChange={e => setCompany(e.target.value)} className="border p-2 rounded-lg text-sm" />
-            <input placeholder="Website" value={website} onChange={e => setWebsite(e.target.value)} className="border p-2 rounded-lg text-sm" />
-            <input type="email" placeholder="Email" value={leadEmail} onChange={e => setLeadEmail(e.target.value)} className="border p-2 rounded-lg text-sm" required />
-            <button type="submit" className="md:col-span-5 bg-black text-white p-2 rounded-lg font-bold hover:bg-gray-800 transition-colors">Add New Lead</button>
-          </form>
-
-          <div className="bg-white border rounded-2xl overflow-hidden shadow-sm">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="px-6 py-4 font-bold text-gray-700">Prospect</th>
-                  <th className="px-6 py-4 font-bold text-gray-700">Company</th>
-                  <th className="px-6 py-4 font-bold text-gray-700">Status</th>
-                  <th className="px-6 py-4 font-bold text-gray-700">AI Outbound</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {leads.map((lead) => (
-                  <tr key={lead.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4">
-                      <p className="font-bold">{lead.first_name} {lead.last_name}</p>
-                      <p className="text-xs text-gray-400">{lead.email}</p>
-                    </td>
-                    <td className="px-6 py-4 font-medium text-gray-600">{lead.company}</td>
-                    <td className="px-6 py-4">
-                       <span className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${
-                         lead.status === 'unsubscribed' ? 'bg-red-100 text-red-700' : 
-                         lead.status === 'sent' ? 'bg-blue-100 text-blue-700' :
-                         lead.status === 'drafted' ? 'bg-purple-100 text-purple-700' :
-                         'bg-gray-100 text-gray-600'}`}>
-                         {lead.status}
-                       </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-2">
-                        {(lead.status === "new" || lead.status === "rejected") && (
-                          <button onClick={() => draftEmail(lead.id)} className="bg-black text-white px-3 py-1 rounded-md text-xs font-bold hover:bg-gray-800">Draft AI Email</button>
-                        )}
-                        {lead.email_body && (
-                          <details className="text-xs">
-                            <summary className="cursor-pointer text-blue-600 font-bold hover:underline">Review Draft</summary>
-                            <div className="mt-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
-                              <DraftReview leadId={lead.id} subject={lead.subject_line} body={lead.email_body} status={lead.status} onDone={loadLeads} />
-                            </div>
-                          </details>
-                        )}
-                        {lead.reply_category && (
-                          <div className="mt-1 p-2 bg-purple-50 rounded border border-purple-100">
-                             <p className="font-bold text-purple-700">Reply: {lead.reply_category}</p>
-                             <p className="text-[10px] text-purple-600">{lead.reply_summary}</p>
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : (
-        /* PIPELINE VIEW */
-        <div className="space-y-4">
-          {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').map(lead => (
-            <div key={lead.id} className="p-6 bg-white border rounded-2xl shadow-sm flex items-center justify-between hover:border-green-300 transition-colors">
-              <div>
-                <h3 className="font-black text-lg">{lead.first_name} {lead.last_name}</h3>
-                <p className="text-sm text-gray-500">{lead.company} • {lead.email}</p>
-                <div className="flex gap-2 mt-2">
-                   <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{lead.reply_category}</span>
-                   <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{lead.deal_stage}</span>
-                </div>
+    <main className="min-h-screen bg-zinc-950 text-zinc-200">
+      {/* HEADER */}
+      <nav className="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur-md sticky top-0 z-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="bg-blue-600 p-1.5 rounded-lg text-white">
+                <Send size={20} />
               </div>
-              
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-gray-400">Deal Stage</label>
-                  <select 
-                    value={lead.deal_stage}
-                    onChange={(e) => updateLeadStage(lead.id, e.target.value, lead.deal_value)}
-                    className="rounded-lg border p-2 text-sm bg-gray-50 font-bold"
-                  >
-                    <option value="prospect">Prospect</option>
-                    <option value="interested">Interested</option>
-                    <option value="meeting_booked">Meeting Booked</option>
-                    <option value="proposal_sent">Proposal Sent</option>
-                    <option value="closed_won">Closed Won</option>
-                    <option value="closed_lost">Closed Lost</option>
-                  </select>
+              <span className="text-xl font-bold text-white tracking-tight">LeadPilot</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="hidden md:block text-right">
+                <p className="text-[10px] uppercase font-bold text-zinc-500">Pipe Value</p>
+                <p className="text-lg font-bold text-green-500 leading-none">
+                  ${leads.reduce((acc, curr) => acc + (Number(curr.deal_value) || 0), 0).toLocaleString()}
+                </p>
+              </div>
+              <button 
+                onClick={() => supabase.auth.signOut().then(() => router.replace("/login"))}
+                className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition-colors"
+              >
+                <LogOut size={16} />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="mx-auto max-w-7xl p-6 lg:p-8">
+        {/* STATS SECTION */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: "Total Leads", val: stats.total, icon: <Users className="text-blue-500" />, color: "border-blue-500/20" },
+            { label: "AI Drafted", val: stats.drafted, icon: <Mail className="text-purple-500" />, color: "border-purple-500/20" },
+            { label: "Outbound Sent", val: stats.sent, icon: <Send className="text-green-500" />, color: "border-green-500/20" },
+            { label: "Opt-out Rate", val: `${stats.unsubRate}%`, icon: <UserMinus className="text-red-500" />, color: "border-red-500/20" },
+          ].map((stat, i) => (
+            <div key={i} className={`bg-zinc-900 p-5 border ${stat.color} rounded-2xl shadow-xl transition-transform hover:scale-[1.02]`}>
+              <div className="flex justify-between items-start mb-2">
+                <p className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">{stat.label}</p>
+                {stat.icon}
+              </div>
+              <p className="text-3xl font-black text-white">{stat.val}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* CONTROLS */}
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
+          <div className="flex p-1 bg-zinc-900 border border-zinc-800 rounded-xl w-full sm:w-auto">
+            <button 
+              onClick={() => setView("leads")}
+              className={`flex items-center justify-center gap-2 flex-1 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all ${view === 'leads' ? 'bg-zinc-800 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}
+            >
+              <LayoutDashboard size={16} />
+              Leads
+            </button>
+            <button 
+              onClick={() => setView("pipeline")}
+              className={`flex items-center justify-center gap-2 flex-1 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all ${view === 'pipeline' ? 'bg-zinc-800 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}
+            >
+              <Kanban size={16} />
+              Pipeline
+            </button>
+          </div>
+          
+          <button 
+            onClick={() => setShowModal(true)}
+            className="flex items-center justify-center gap-2 w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 rounded-xl font-bold transition-all active:scale-95 shadow-lg shadow-blue-600/20"
+          >
+            <Upload size={18} />
+            Bulk Import
+          </button>
+        </div>
+
+        {error && <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-sm animate-pulse">{error}</div>}
+
+        {view === "leads" ? (
+          <div className="space-y-6">
+            {/* ADD LEAD FORM */}
+            <div className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-2xl">
+              <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <Plus size={16} className="text-blue-500" />
+                Add New Prospect
+              </h3>
+              <form onSubmit={addLead} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {[
+                  { p: "First Name", v: firstName, s: setFirstName },
+                  { p: "Last Name", v: lastName, s: setLastName },
+                  { p: "Company", v: company, s: setCompany },
+                  { p: "Website (https://...)", v: website, s: setWebsite },
+                  { p: "Email Address", v: leadEmail, s: setLeadEmail, type: "email" },
+                ].map((f, i) => (
+                  <input 
+                    key={i}
+                    type={f.type || "text"}
+                    placeholder={f.p} 
+                    value={f.v} 
+                    onChange={e => f.s(e.target.value)} 
+                    className="bg-zinc-950 border border-zinc-800 p-2.5 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all placeholder:text-zinc-600"
+                  />
+                ))}
+                <button type="submit" className="lg:col-span-5 bg-white text-black font-bold p-2.5 rounded-xl hover:bg-zinc-200 transition-colors shadow-lg">
+                  Register Lead
+                </button>
+              </form>
+            </div>
+
+            {/* TABLE */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left border-collapse">
+                  <thead className="bg-zinc-950/50 border-b border-zinc-800">
+                    <tr>
+                      <th className="px-6 py-4 font-bold text-zinc-400">PROSPECT</th>
+                      <th className="px-6 py-4 font-bold text-zinc-400">COMPANY</th>
+                      <th className="px-6 py-4 font-bold text-zinc-400 text-center">STATUS</th>
+                      <th className="px-6 py-4 font-bold text-zinc-400 text-right">AUTOMATION</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800">
+                    {leads.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-white/5 transition-colors group">
+                        <td className="px-6 py-5">
+                          <p className="font-bold text-white leading-tight">{lead.first_name} {lead.last_name}</p>
+                          <p className="text-[11px] text-zinc-500 font-mono mt-1">{lead.email}</p>
+                        </td>
+                        <td className="px-6 py-5">
+                          <span className="text-zinc-300 font-medium">{lead.company || "—"}</span>
+                        </td>
+                        <td className="px-6 py-5 text-center">
+                          <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                            lead.status === 'unsubscribed' ? 'bg-red-500/20 text-red-400 border border-red-500/20' : 
+                            lead.status === 'sent' ? 'bg-green-500/20 text-green-400 border border-green-500/20' :
+                            lead.status === 'drafted' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/20' :
+                            'bg-zinc-800 text-zinc-400 border border-zinc-700'}`}>
+                            {lead.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-5 text-right">
+                          <div className="flex flex-col items-end gap-2">
+                            {(lead.status === "new" || lead.status === "rejected") && (
+                              <button 
+                                onClick={() => draftEmail(lead.id)} 
+                                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-lg text-[11px] font-bold shadow-lg shadow-blue-600/10 transition-all"
+                              >
+                                Draft AI Copy
+                              </button>
+                            )}
+                            {lead.email_body && (
+                              <details className="group/details w-full max-w-[200px]">
+                                <summary className="cursor-pointer text-[11px] text-blue-400 font-bold hover:text-blue-300 list-none text-right">
+                                  {lead.status === 'drafted' ? 'Review & Approve' : 'View History'}
+                                </summary>
+                                <div className="fixed inset-0 sm:static bg-zinc-950/80 backdrop-blur-sm sm:bg-transparent z-50 flex items-center justify-center p-4">
+                                  <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl shadow-2xl w-full max-w-2xl text-left">
+                                    <DraftReview leadId={lead.id} subject={lead.subject_line} body={lead.email_body} status={lead.status} onDone={loadLeads} />
+                                  </div>
+                                </div>
+                              </details>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {leads.length === 0 && <div className="p-20 text-center text-zinc-600 italic">No leads found. Use the form above to start.</div>}
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').map(lead => (
+              <div key={lead.id} className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl shadow-xl hover:border-blue-500/50 transition-colors">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h3 className="font-bold text-white text-lg">{lead.first_name} {lead.last_name}</h3>
+                    <p className="text-xs text-zinc-500">{lead.company}</p>
+                  </div>
+                  <TrendingUp size={20} className="text-green-500" />
                 </div>
                 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-gray-400">Deal Value</label>
-                  <div className="flex items-center border rounded-lg p-2 bg-gray-50">
-                    <span className="text-gray-400 text-sm mr-1">$</span>
-                    <input 
-                      type="number"
-                      defaultValue={lead.deal_value}
-                      onBlur={(e) => updateLeadStage(lead.id, lead.deal_stage, Number(e.target.value))}
-                      className="w-24 text-sm outline-none bg-transparent font-bold"
-                    />
+                <div className="space-y-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold uppercase text-zinc-500 tracking-wider">Funnel Stage</label>
+                    <select 
+                      value={lead.deal_stage}
+                      onChange={(e) => updateLeadStage(lead.id, e.target.value, lead.deal_value)}
+                      className="bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-white focus:ring-2 focus:ring-blue-600 outline-none"
+                    >
+                      <option value="prospect">Prospect</option>
+                      <option value="interested">Interested</option>
+                      <option value="meeting_booked">Meeting Booked</option>
+                      <option value="proposal_sent">Proposal Sent</option>
+                      <option value="closed_won">Closed Won</option>
+                    </select>
+                  </div>
+                  
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold uppercase text-zinc-500 tracking-wider">Potential ROI</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5 text-zinc-600 text-xs">$</span>
+                      <input 
+                        type="number"
+                        defaultValue={lead.deal_value}
+                        onBlur={(e) => updateLeadStage(lead.id, lead.deal_stage, Number(e.target.value))}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 pl-6 text-xs text-white font-mono focus:ring-2 focus:ring-blue-600 outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-          {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').length === 0 && (
-            <div className="text-center py-20 bg-gray-50 rounded-2xl border border-dashed">
-             <p className="text-gray-400 font-medium text-lg">No &quot;Hot&quot; leads in the pipeline yet.</p>
-              <p className="text-sm text-gray-400 mt-1">Start sending outbound to see interested replies here!</p>
-            </div>
-          )}
-        </div>
-      )}
+            ))}
+            {leads.filter(l => l.reply_category === 'INTERESTED' || l.deal_stage !== 'prospect').length === 0 && (
+              <div className="col-span-full py-20 text-center bg-zinc-900/30 border border-dashed border-zinc-800 rounded-3xl">
+                <Kanban className="mx-auto mb-4 text-zinc-700" size={48} />
+                <p className="text-zinc-500 font-medium">Pipeline empty. High-intent replies will appear here.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {showModal && <ImportLeadsModal onClose={() => setShowModal(false)} onSuccess={loadLeads} />}
     </main>
