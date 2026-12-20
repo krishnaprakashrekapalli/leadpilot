@@ -362,7 +362,7 @@ export default function DashboardPage() {
       {/* REVIEW DRAFT MODAL OVERLAY */}
       {activeLead && activeLead.email_body && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl shadow-2xl w-full max-w-2xl text-left relative animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl shadow-2xl w-full max-w-4xl text-left relative animate-in fade-in zoom-in-95 duration-150">
             <div className="absolute top-6 right-6">
               <button 
                 onClick={() => setActiveReviewLeadId(null)}
