@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles, Send, ArrowRight, ShieldCheck, Zap, Bot, BarChart3, CheckCircle2 } from "lucide-react";
+import { Sparkles, ArrowRight, ShieldCheck, Zap, Bot } from "lucide-react";
 
 export default function LandingPage() {
   return (
