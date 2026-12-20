@@ -17,6 +17,9 @@ interface CsvRow {
 
 export async function POST(request: Request) {
   try {
+    // 1. Get the Auth Token from the header
+    const token = request.headers.get("authorization")?.replace("Bearer ", "");
+    
     const formData = await request.formData();
     const file = formData.get("file") as File;
 
@@ -25,24 +28,26 @@ export async function POST(request: Request) {
     }
 
     const text = await file.text();
-    
-    // Explicitly type the result of the parse
     const parseResult = Papa.parse<CsvRow>(text, {
       header: true,
       skipEmptyLines: true,
     });
 
-    if (parseResult.errors.length > 0) {
-      return NextResponse.json({ error: "Invalid CSV format" }, { status: 400 });
-    }
-
+    // 2. Use Service Role to allow bulk insert, but we need to find the user ID first
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
-    // Explicitly type 'row' as CsvRow to satisfy the compiler
+    // 3. Get user info from the token to assign ownership
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const leadsToInsert = parseResult.data.map((row: CsvRow) => ({
+      user_id: user.id, // CRITICAL: This makes the leads show up for YOU
       first_name: row["First Name"] || row["first_name"] || "",
       last_name: row["Last Name"] || row["last_name"] || "",
       company: row["Company"] || row["company"] || "",
