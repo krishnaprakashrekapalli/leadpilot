@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import Papa from "papaparse";
 
-// Define exactly what a CSV row looks like
 interface CsvRow {
   "First Name"?: string;
   "first_name"?: string;
@@ -27,13 +26,13 @@ export async function POST(request: Request) {
 
     const text = await file.text();
     
-    // Explicitly tell Papa Parse to use our CsvRow type
-    const { data, errors } = Papa.parse<CsvRow>(text, {
+    // Explicitly type the result of the parse
+    const parseResult = Papa.parse<CsvRow>(text, {
       header: true,
       skipEmptyLines: true,
     });
 
-    if (errors.length > 0) {
+    if (parseResult.errors.length > 0) {
       return NextResponse.json({ error: "Invalid CSV format" }, { status: 400 });
     }
 
@@ -42,8 +41,8 @@ export async function POST(request: Request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
-    // Map the rows to our database schema without using 'any'
-    const leadsToInsert = data.map((row) => ({
+    // Explicitly type 'row' as CsvRow to satisfy the compiler
+    const leadsToInsert = parseResult.data.map((row: CsvRow) => ({
       first_name: row["First Name"] || row["first_name"] || "",
       last_name: row["Last Name"] || row["last_name"] || "",
       company: row["Company"] || row["company"] || "",
