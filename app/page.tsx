@@ -127,7 +127,7 @@ export default function LandingPage() {
 
       {/* FOOTER */}
       <footer className="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} LeadPilot. All rights reserved.</p>
+      <p>© 2026 LeadPilot. All rights reserved.</p>
       </footer>
     </div>
   );
